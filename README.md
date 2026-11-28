@@ -307,7 +307,7 @@ Retrieves the 100 most recent URL audit events recorded in the database.
 
 ### Known limitations of the CNN-LSTM scorer and the extension
 
-* Bare-domain shortcut: the CNN scores well-known bare homepages (for example `https://google.com`) as Phishing, because bare-domain URLs are almost all phishing in the training data. This is an exploratory finding; causality has not been tested.
+* Bare-domain shortcut: the CNN scores well-known bare homepages (for example `https://google.com`) as Phishing, probably because bare-domain URLs are almost all phishing in the training data. This is an exploratory finding; causality has not been tested.
 * URLs longer than 256 characters are scored on the first 256 characters only.
 * There is no trusted-domain bypass under the CNN scorer.
 * The extension keeps one global last audit, not one per tab, so Trust and Remove trust act on the last audited URL.
