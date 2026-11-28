@@ -22,3 +22,45 @@ def model_path() -> Path:
 
 def expected_model_sha256() -> str:
     return os.environ.get("PHISHAUDIT_MODEL_SHA256", EXPECTED_MODEL_SHA256).strip().lower()
+
+
+SCORER_ENV = "PHISHAUDIT_SCORER"
+SCORER_RF = "rf"
+SCORER_CNN_LSTM = "cnn_lstm"
+CNN_THREADS_ENV = "PHISHAUDIT_CNN_THREADS"
+CNN_MODEL_VERSION = "m8-cnnlstm-v1"
+CNN_EXPORT_DIRNAME = "cnn_lstm_export"
+CNN_WEIGHTS_FILENAME = "m8-cnnlstm-weights.pt"
+CNN_MODEL_CODE_FILENAME = "m8_model.py"
+CNN_NORMALIZE_FILENAME = "normalize.py"
+CNN_MANIFEST_FILENAME = "MANIFEST.md"
+CNN_EXPECTED_WEIGHTS_SHA256 = "8824508398220c2af3abde2e9ad9c1e43cdd3ddf6d08c313b235397b6fcf1ab8"
+CNN_CUTOFF = 0.8440940976142883
+CNN_MAX_LENGTH = 256
+
+
+def scorer() -> str:
+    value = os.environ.get(SCORER_ENV, SCORER_RF).strip().lower()
+    if value not in (SCORER_RF, SCORER_CNN_LSTM):
+        raise ValueError("%s must be '%s' or '%s'." % (SCORER_ENV, SCORER_RF, SCORER_CNN_LSTM))
+    return value
+
+
+def cnn_threads() -> int:
+    raw = os.environ.get(CNN_THREADS_ENV, "1").strip()
+    try:
+        threads = int(raw)
+    except ValueError:
+        raise ValueError("%s must be a positive integer." % CNN_THREADS_ENV) from None
+    if threads < 1:
+        raise ValueError("%s must be a positive integer." % CNN_THREADS_ENV)
+    return threads
+
+
+def cnn_export_dir() -> Path:
+    override = os.environ.get("PHISHAUDIT_CNN_EXPORT_DIR")
+    return Path(override) if override else BACKEND_DIR / CNN_EXPORT_DIRNAME
+
+
+def cnn_expected_weights_sha256() -> str:
+    return os.environ.get("PHISHAUDIT_CNN_WEIGHTS_SHA256", CNN_EXPECTED_WEIGHTS_SHA256).strip().lower()

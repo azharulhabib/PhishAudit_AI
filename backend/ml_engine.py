@@ -24,6 +24,11 @@ def _file_sha256(path) -> str:
     return digest.hexdigest()
 
 
+def _cnn():
+    import cnn_lstm_engine
+    return cnn_lstm_engine
+
+
 def _refuse(message: str, detail: str = "") -> bool:
     _state.update(model=None, sha256=None, error=message)
     logger.error("Model not loaded: %s %s", message, detail)
@@ -32,6 +37,8 @@ def _refuse(message: str, detail: str = "") -> bool:
 
 def load_model() -> bool:
     """Verify the model file hash before deserializing it. Never raises."""
+    if config.scorer() == config.SCORER_CNN_LSTM:
+        return _cnn().load_model()
     _state.update(attempted=True, model=None, sha256=None, error=None, load_seconds=None)
     started = time.monotonic()
     path = config.model_path()
@@ -64,6 +71,16 @@ def load_model() -> bool:
 
 
 def model_info() -> dict:
+    if config.scorer() == config.SCORER_CNN_LSTM:
+        info = _cnn().model_info()
+        info["scorer"] = config.SCORER_CNN_LSTM
+        return info
+    info = _rf_model_info()
+    info["scorer"] = config.SCORER_RF
+    return info
+
+
+def _rf_model_info() -> dict:
     try:
         contract = contract_info()
     except FeatureExtractionError:
@@ -92,6 +109,8 @@ def _error(message: str) -> dict:
 
 
 def predict(url: str) -> dict:
+    if config.scorer() == config.SCORER_CNN_LSTM:
+        return _cnn().predict(url)
     if not _state["attempted"]:
         load_model()
     model = _state["model"]

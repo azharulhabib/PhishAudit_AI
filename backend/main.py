@@ -10,6 +10,7 @@ from connection import SessionLocal, engine, get_db
 
 from database.models import AuditLog, Base, ModelMetrics
 import ml_engine
+import serving_config
 from ml_engine import predict
 from domain_gate import classify_domain
 from hvt_domains import detect_combo_squatting, detect_high_risk_keywords
@@ -57,12 +58,69 @@ def home():
         "model": ml_engine.model_info()
     }
 
+def audit_cnn_lstm(url: str, db: Session):
+    cutoff = serving_config.CNN_CUTOFF
+    scorer = serving_config.SCORER_CNN_LSTM
+    try:
+        result = predict(url)
+    except Exception:
+        result = {"status": "Error", "score": None, "error": "Prediction failed."}
+
+    if result.get("error") or result.get("status") == "Error":
+        logger.error("Prediction failed; returning Unknown (not persisted).")
+        return {
+            "url":            url,
+            "status":         "Unknown",
+            "score":          None,
+            "db_id":          None,
+            "recommendation": "unavailable",
+            "tier":           None,
+            "threshold_used": cutoff,
+            "source":         scorer,
+            "scorer":         scorer,
+            "combo_brand":    None,
+            "keywords_found": [],
+            "closest_match":  None,
+            "error":          result.get("error") or "Prediction failed."
+        }
+
+    status = "Phishing" if result["score"] >= cutoff else "Safe"
+    display_score = round(result["score"], 4)
+
+    audit_log = AuditLog(
+        url=url,
+        result=status,
+        score=display_score,
+        features_used={"scorer": scorer}
+    )
+    db.add(audit_log)
+    db.commit()
+    db.refresh(audit_log)
+
+    return {
+        "url":            url,
+        "status":         status,
+        "score":          display_score,
+        "db_id":          audit_log.id,
+        "recommendation": "block" if status == "Phishing" else "allow",
+        "tier":           None,
+        "threshold_used": cutoff,
+        "source":         scorer,
+        "scorer":         scorer,
+        "combo_brand":    None,
+        "keywords_found": [],
+        "closest_match":  None,
+        "error":          None
+    }
+
 @app.post("/audit")
 async def audit_url(
     request: URLAuditRequest,
     db: Session = Depends(get_db)
 ):
     url      = request.url
+    if serving_config.scorer() == serving_config.SCORER_CNN_LSTM:
+        return audit_cnn_lstm(url, db)
     parsed   = urlparse(url)
     hostname = parsed.hostname or ""
 
@@ -79,6 +137,7 @@ async def audit_url(
             "tier":           1,
             "threshold_used": 1.0,
             "source":         "trusted_domain",
+            "scorer":         serving_config.SCORER_RF,
             "combo_brand":    None,
             "keywords_found": [],
             "closest_match":  gate["closest_match"],
@@ -128,6 +187,7 @@ async def audit_url(
             "tier":           tier,
             "threshold_used": threshold,
             "source":         source,
+            "scorer":         serving_config.SCORER_RF,
             "combo_brand":    combo.get("brand"),
             "keywords_found": keyword_result.get("keywords_found"),
             "closest_match":  gate.get("closest_match"),
@@ -157,6 +217,7 @@ async def audit_url(
         "tier":           tier,
         "threshold_used": threshold,
         "source":         source,
+        "scorer":         serving_config.SCORER_RF,
         "combo_brand":    combo.get("brand"),
         "keywords_found": keyword_result.get("keywords_found"),
         "closest_match":  gate.get("closest_match"),

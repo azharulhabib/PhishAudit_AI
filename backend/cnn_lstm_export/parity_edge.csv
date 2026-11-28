@@ -1,0 +1,6 @@
+case,url,normalized_length,cnn_raw_score,extractor_failure,frozen_result
+empty string,,0,0.8150510191917419,ValueError,Unknown
+only https://,https://,0,0.8150510191917419,ValueError,Unknown
+only www.,www.,0,0.8150510191917419,ValueError,Unknown
+over 256 characters,https://example.invalid/long-path-segment/long-path-segment/long-path-segment/long-path-segment/long-path-segment/long-path-segment/long-path-segment/long-path-segment/long-path-segment/long-path-segment/long-path-segment/long-path-segment/long-path-segment/long-path-segment/long-path-segment/long-path-segment/long-path-segment/long-path-segment/long-path-segment/long-path-segment/long-path-segment/long-path-segment/long-path-segment/long-path-segment/long-path-segment/end?q=zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz,512,0.005836625583469868,none,not phishing
+mixed unicode,http://münchen.example.invalid/путь/日本語?x=é́&e=😀,41,0.9970148801803589,none,phishing
