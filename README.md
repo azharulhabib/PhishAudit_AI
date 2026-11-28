@@ -289,6 +289,37 @@ Retrieves the 100 most recent URL audit events recorded in the database.
 
 ---
 
+## Scorer selection and known limitations
+
+### Choosing the scorer
+
+* `PHISHAUDIT_SCORER` selects what `/audit` uses. The default is `rf`, the released random forest cascade. Setting it to `cnn_lstm` switches `/audit` to the frozen CNN-LSTM scorer. Any other value is an error.
+* `PHISHAUDIT_CNN_THREADS` sets the number of torch threads for the CNN-LSTM scorer (default 1).
+* Every `/audit` response includes a `scorer` field (`rf` or `cnn_lstm`).
+* torch 2.15.0 is needed only when `cnn_lstm` is used.
+
+### CNN-LSTM behaviour
+
+* The status is Phishing if the score is greater than or equal to 0.8440940976142883, otherwise Safe.
+* It does not use the cascade tiers or the trusted-domain bypass.
+* An empty normalized URL, a non-finite score or any scorer exception returns Unknown (fail closed).
+* The weights are hash-verified at load.
+
+### Known limitations of the CNN-LSTM scorer and the extension
+
+* Bare-domain shortcut: the CNN scores well-known bare homepages (for example `https://google.com`) as Phishing, because bare-domain URLs are almost all phishing in the training data. This is an exploratory finding; causality has not been tested.
+* URLs longer than 256 characters are scored on the first 256 characters only.
+* There is no trusted-domain bypass under the CNN scorer.
+* The extension keeps one global last audit, not one per tab, so Trust and Remove trust act on the last audited URL.
+* The extension still audits `devtools:` and `file:` pages.
+* The extension times out an audit after 8 seconds and shows Unknown. User-trusted domains match the exact hostname only.
+
+### Speed note
+
+Measured in-process on synthetic URLs, on one machine, on CPU, one request at a time. Scoring one URL takes about 1.8 ms with the random forest and about 1.7 ms with the CNN-LSTM (p50). A full `/audit` takes about 5.8 ms with the RF cascade and about 2.8 ms with the CNN path, mostly because the CNN path skips the cascade stages. These figures exclude network, database and browser overhead. See `backend/benchmarks/BENCHMARK_PROTOCOL.md`.
+
+---
+
 ## Known Limitations
 
 * Reported P2 metrics and the 0.6205 threshold are historical (see Empirical Evaluation); the threshold was chosen on test labels.
