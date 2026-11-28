@@ -85,7 +85,12 @@ document.addEventListener("DOMContentLoaded", () => {
                 timestamp.textContent = `Last audited: ${date.toLocaleTimeString()}`;
             }
 
-            if (audit.status === "Safe") {
+            if (audit.status === "Safe" && audit.userTrusted) {
+                statusCard.classList.add("safe");
+                statusLabel.textContent = "Trusted by you";
+                statusScore.textContent = "You trusted this domain. It was not checked by the model.";
+                btnTrust.textContent = "Remove trust";
+            } else if (audit.status === "Safe") {
                 statusCard.classList.add("safe");
                 statusLabel.textContent = "Safe";
                 statusScore.textContent = "No threats detected.";
@@ -96,9 +101,13 @@ document.addEventListener("DOMContentLoaded", () => {
             } else {
                 statusCard.classList.add("unknown");
                 statusLabel.textContent = "Unknown";
-                statusScore.textContent = audit.error
-                    ? "No verdict available. Do not assume this site is safe."
-                    : "Backend unavailable.";
+                if (audit.error && audit.error.includes("timed out")) {
+                    statusScore.textContent = "The audit timed out. Do not assume this site is safe.";
+                } else {
+                    statusScore.textContent = audit.error
+                        ? "No verdict available. Do not assume this site is safe."
+                        : "Backend unavailable.";
+                }
             }
 
             if (audit.score !== null && audit.score !== undefined) {
@@ -118,6 +127,40 @@ document.addEventListener("DOMContentLoaded", () => {
         btnTrust.addEventListener("click", () => {
             chrome.storage.local.get("lastAudit", (result) => {
                 if (!result.lastAudit) return;
+
+                if (result.lastAudit.userTrusted) {
+                    try {
+                        const host = new URL(result.lastAudit.url).hostname.toLowerCase();
+
+                        chrome.storage.local.get("trustedDomains", (data) => {
+                            const list = Array.isArray(data.trustedDomains) ? data.trustedDomains : [];
+                            const remaining = list.filter(
+                                (d) => !(typeof d === "string" && d.toLowerCase() === host)
+                            );
+                            if (remaining.length === list.length) return;
+
+                            chrome.storage.local.set({ trustedDomains: remaining }, () => {
+                                chrome.storage.local.remove("lastAudit", () => {
+                                    statusCard.classList.remove("safe");
+                                    statusLabel.textContent = "Trust removed";
+                                    statusScore.textContent = "This site will be audited on your next visit.";
+                                    btnTrust.textContent = "Trust Domain";
+                                    btnTrust.disabled = true;
+                                });
+                            });
+                        });
+                    } catch (e) {
+                        console.error("Invalid URL:", e);
+                    }
+                    return;
+                }
+
+                if (result.lastAudit.status === "Phishing") {
+                    const proceed = window.confirm(
+                        "This site was flagged as phishing. Trusting it means it will not be checked again until you remove trust. Continue?"
+                    );
+                    if (!proceed) return;
+                }
 
                 try {
                     const url = new URL(result.lastAudit.url);

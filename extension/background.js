@@ -1,4 +1,4 @@
-chrome.webNavigation.onCommitted.addListener((details) => {
+chrome.webNavigation.onCommitted.addListener(async (details) => {
     if (details.frameId === 0) {
         const targetUrl = details.url;
         if (
@@ -9,12 +9,51 @@ chrome.webNavigation.onCommitted.addListener((details) => {
             return;
         }
 
+        let hostname = null;
+        try {
+            hostname = new URL(targetUrl).hostname.toLowerCase();
+        } catch (e) {
+            hostname = null;
+        }
+
+        if (hostname) {
+            const stored = await chrome.storage.local.get("trustedDomains");
+            const trusted = Array.isArray(stored.trustedDomains) ? stored.trustedDomains : [];
+            if (trusted.some((d) => typeof d === "string" && d.toLowerCase() === hostname)) {
+                chrome.storage.local.set({
+                    lastAudit: {
+                        url: targetUrl,
+                        status: "Safe",
+                        score: null,
+                        recommendation: "user_trusted",
+                        userTrusted: true,
+                        timestamp: new Date().toISOString()
+                    }
+                });
+                chrome.action.setBadgeText({ text: "", tabId: details.tabId });
+                chrome.action.setBadgeBackgroundColor({
+                    color: "#38a169",
+                    tabId: details.tabId
+                });
+                console.log("[PhishAudit] User-trusted domain, backend skipped:", hostname);
+                return;
+            }
+        }
+
         console.log("[PhishAudit] Auditing URL:", targetUrl);
+
+        const controller = new AbortController();
+        let timedOut = false;
+        const timeoutId = setTimeout(() => {
+            timedOut = true;
+            controller.abort();
+        }, 8000);
 
         fetch("http://localhost:8000/audit", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ url: targetUrl })
+            body: JSON.stringify({ url: targetUrl }),
+            signal: controller.signal
         })
         .then(response => {
             if (!response.ok) {
@@ -89,7 +128,7 @@ chrome.webNavigation.onCommitted.addListener((details) => {
             }
         })
         .catch(() => {
-            console.warn("[PhishAudit] Backend unavailable.");
+            console.warn(timedOut ? "[PhishAudit] Audit timed out." : "[PhishAudit] Backend unavailable.");
 
             chrome.storage.local.set({
                 lastAudit: {
@@ -97,7 +136,7 @@ chrome.webNavigation.onCommitted.addListener((details) => {
                     status: "Unknown",
                     score: null,
                     recommendation: "unavailable",
-                    error: "Backend unavailable.",
+                    error: timedOut ? "Audit timed out." : "Backend unavailable.",
                     timestamp: new Date().toISOString()
                 }
             });
@@ -106,6 +145,7 @@ chrome.webNavigation.onCommitted.addListener((details) => {
                 color: "#718096",
                 tabId: details.tabId
             });
-        });
+        })
+        .finally(() => clearTimeout(timeoutId));
     }
 });
