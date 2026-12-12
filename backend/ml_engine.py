@@ -39,6 +39,10 @@ def load_model() -> bool:
     """Verify the model file hash before deserializing it. Never raises."""
     if config.scorer() == config.SCORER_CNN_LSTM:
         return _cnn().load_model()
+    return _load_rf()
+
+
+def _load_rf() -> bool:
     _state.update(attempted=True, model=None, sha256=None, error=None, load_seconds=None)
     started = time.monotonic()
     path = config.model_path()
@@ -108,17 +112,17 @@ def _error(message: str) -> dict:
     }
 
 
-def predict(url: str) -> dict:
-    if config.scorer() == config.SCORER_CNN_LSTM:
+def predict(url: str, model: str = None) -> dict:
+    if config.resolve_model(model) == config.SCORER_CNN_LSTM:
         return _cnn().predict(url)
     if not _state["attempted"]:
-        load_model()
-    model = _state["model"]
-    if model is None:
+        _load_rf()
+    rf = _state["model"]
+    if rf is None:
         return _error("Model unavailable.")
     try:
         extracted = features_for_url(url)
-        score = float(model.predict_proba(extracted["vector"].reshape(1, -1))[0][1])
+        score = float(rf.predict_proba(extracted["vector"].reshape(1, -1))[0][1])
         if not math.isfinite(score) or not 0.0 <= score <= 1.0:
             raise ValueError("score out of range")
         return {

@@ -3,6 +3,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Depends
 from fastapi.middleware.cors import CORSMiddleware
+from typing import Literal, Optional
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 from urllib.parse import urlparse
@@ -49,6 +50,7 @@ app.add_middleware(
 
 class URLAuditRequest(BaseModel):
     url: str
+    model: Optional[Literal["rf", "cnn_lstm"]] = None
 
 @app.get("/")
 def home():
@@ -62,7 +64,7 @@ def audit_cnn_lstm(url: str, db: Session):
     cutoff = serving_config.CNN_CUTOFF
     scorer = serving_config.SCORER_CNN_LSTM
     try:
-        result = predict(url)
+        result = predict(url, scorer)
     except Exception:
         result = {"status": "Error", "score": None, "error": "Prediction failed."}
 
@@ -78,6 +80,7 @@ def audit_cnn_lstm(url: str, db: Session):
             "threshold_used": cutoff,
             "source":         scorer,
             "scorer":         scorer,
+            "model":          scorer,
             "combo_brand":    None,
             "keywords_found": [],
             "closest_match":  None,
@@ -107,6 +110,7 @@ def audit_cnn_lstm(url: str, db: Session):
         "threshold_used": cutoff,
         "source":         scorer,
         "scorer":         scorer,
+        "model":          scorer,
         "combo_brand":    None,
         "keywords_found": [],
         "closest_match":  None,
@@ -119,7 +123,8 @@ async def audit_url(
     db: Session = Depends(get_db)
 ):
     url      = request.url
-    if serving_config.scorer() == serving_config.SCORER_CNN_LSTM:
+    model    = serving_config.resolve_model(request.model)
+    if model == serving_config.SCORER_CNN_LSTM:
         return audit_cnn_lstm(url, db)
     parsed   = urlparse(url)
     hostname = parsed.hostname or ""
@@ -138,6 +143,7 @@ async def audit_url(
             "threshold_used": 1.0,
             "source":         "trusted_domain",
             "scorer":         serving_config.SCORER_RF,
+            "model":          serving_config.SCORER_RF,
             "combo_brand":    None,
             "keywords_found": [],
             "closest_match":  gate["closest_match"],
@@ -168,7 +174,7 @@ async def audit_url(
 
 
     try:
-        result = predict(url)
+        result = predict(url, serving_config.SCORER_RF)
     except Exception:
         result = {"status": "Error", "score": None, "error": "Prediction failed."}
 
@@ -188,6 +194,7 @@ async def audit_url(
             "threshold_used": threshold,
             "source":         source,
             "scorer":         serving_config.SCORER_RF,
+            "model":          serving_config.SCORER_RF,
             "combo_brand":    combo.get("brand"),
             "keywords_found": keyword_result.get("keywords_found"),
             "closest_match":  gate.get("closest_match"),
@@ -202,7 +209,7 @@ async def audit_url(
         url=url,
         result=status,
         score=display_score,
-        features_used=result["features"]
+        features_used={**result["features"], "scorer": serving_config.SCORER_RF}
     )
     db.add(audit_log)
     db.commit()
@@ -218,11 +225,19 @@ async def audit_url(
         "threshold_used": threshold,
         "source":         source,
         "scorer":         serving_config.SCORER_RF,
+        "model":          serving_config.SCORER_RF,
         "combo_brand":    combo.get("brand"),
         "keywords_found": keyword_result.get("keywords_found"),
         "closest_match":  gate.get("closest_match"),
         "error":          result.get("error")
     }
+
+def _log_model(log):
+    features = log.features_used
+    if isinstance(features, dict):
+        return features.get("scorer", serving_config.SCORER_RF)
+    return serving_config.SCORER_RF
+
 
 @app.get("/logs")
 def get_logs(db: Session = Depends(get_db)):
@@ -237,6 +252,7 @@ def get_logs(db: Session = Depends(get_db)):
                 "url":       log.url,
                 "result":    log.result,
                 "score":     log.score,
+                "model":     _log_model(log),
                 "timestamp": log.timestamp.isoformat()
                              if log.timestamp else None
             }

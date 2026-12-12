@@ -46,6 +46,17 @@ def scorer() -> str:
     return value
 
 
+ALLOWED_MODELS = (SCORER_RF, SCORER_CNN_LSTM)
+
+
+def resolve_model(requested=None) -> str:
+    if requested is None:
+        return scorer()
+    if requested not in ALLOWED_MODELS:
+        raise ValueError("model must be '%s' or '%s'." % ALLOWED_MODELS)
+    return requested
+
+
 def cnn_threads() -> int:
     raw = os.environ.get(CNN_THREADS_ENV, "1").strip()
     try:

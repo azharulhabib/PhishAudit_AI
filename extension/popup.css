@@ -5,6 +5,17 @@
 }
 
 :root {
+    --popup-width: 320px;
+    --popup-padding: 16px;
+    --popup-gap: 12px;
+    --font-base: 13px;
+    --font-title: 14px;
+    --font-small: 11px;
+    --font-tiny: 10px;
+    --font-model-name: 12px;
+    --font-model-hint: 10px;
+    --font-model-used: 10px;
+
     color-scheme: dark;
     --bg-body: #0f1117;
     --bg-card: #1a202c;
@@ -95,12 +106,12 @@
 }
 
 body {
-    width: 320px;
+    width: var(--popup-width);
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI",
                  Roboto, "Helvetica Neue", Arial, sans-serif;
     background: var(--bg-body);
     color: var(--text-primary);
-    font-size: 13px;
+    font-size: var(--font-base);
     /* Optional: Uncomment the next 3 lines if you want an explicit outer border in Chrome: */
     /* border: 1px solid var(--border); */
     /* border-radius: 10px; */
@@ -108,10 +119,10 @@ body {
 }
 
 .container {
-    padding: 16px;
+    padding: var(--popup-padding);
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: var(--popup-gap);
 }
 
 .header {
@@ -135,14 +146,14 @@ body {
 }
 
 .header-text h1 {
-    font-size: 14px;
+    font-size: var(--font-title);
     font-weight: 600;
     color: var(--text-primary);
     letter-spacing: 0.2px;
 }
 
 .header-text p {
-    font-size: 11px;
+    font-size: var(--font-small);
     color: var(--text-muted);
     margin-top: 1px;
 }
@@ -229,7 +240,7 @@ body {
 }
 
 .status-label {
-    font-size: 14px;
+    font-size: var(--font-title);
     font-weight: 600;
     color: var(--text-primary);
 }
@@ -247,7 +258,7 @@ body {
 }
 
 .status-score {
-    font-size: 11px;
+    font-size: var(--font-small);
     color: var(--text-muted);
     margin-top: 2px;
 }
@@ -271,7 +282,7 @@ body {
 }
 
 .url-label {
-    font-size: 10px;
+    font-size: var(--font-tiny);
     text-transform: uppercase;
     letter-spacing: 0.8px;
     color: var(--text-muted);
@@ -279,7 +290,7 @@ body {
 }
 
 .url-text {
-    font-size: 11px;
+    font-size: var(--font-small);
     color: var(--text-secondary);
     word-break: break-all;
     line-height: 1.4;
@@ -299,7 +310,7 @@ body {
 }
 
 .score-label {
-    font-size: 10px;
+    font-size: var(--font-tiny);
     text-transform: uppercase;
     letter-spacing: 0.8px;
     color: var(--text-muted);
@@ -329,7 +340,7 @@ body {
 }
 
 .score-value {
-    font-size: 11px;
+    font-size: var(--font-small);
     color: var(--text-muted);
     text-align: right;
     font-weight: 500;
@@ -344,7 +355,7 @@ body {
     flex: 1;
     padding: 8px 10px;
     border-radius: 7px;
-    font-size: 11px;
+    font-size: var(--font-small);
     font-weight: 500;
     cursor: pointer;
     transition: all 0.15s ease;
@@ -375,8 +386,61 @@ body {
 
 .footer {
     text-align: center;
-    font-size: 10px;
+    font-size: var(--font-tiny);
     color: var(--text-muted);
     padding-top: 4px;
     border-top: 1px solid var(--border);
+}
+
+.model-picker {
+    display: flex;
+    gap: 6px;
+}
+
+.model-option {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 6px 8px;
+    text-align: left;
+    border-radius: 7px;
+    border: 1px solid var(--border);
+    background: var(--bg-card);
+    color: var(--text-secondary);
+    cursor: pointer;
+    font-family: inherit;
+    transition: all 0.15s ease;
+}
+
+.model-option:hover {
+    background: var(--toggle-hover);
+}
+
+.model-option[aria-checked="true"] {
+    border-color: var(--text-secondary);
+    color: var(--text-primary);
+    box-shadow: inset 0 0 0 1px var(--text-secondary);
+}
+
+.model-name {
+    font-size: var(--font-model-name);
+    font-weight: 600;
+}
+
+.model-hint {
+    font-size: var(--font-model-hint);
+    line-height: 1.25;
+    color: var(--text-muted);
+}
+
+.model-used {
+    display: block;
+    font-size: var(--font-model-used);
+    color: var(--text-muted);
+    margin-bottom: 2px;
+}
+
+.model-used:empty {
+    display: none;
 }

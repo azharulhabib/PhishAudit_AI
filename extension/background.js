@@ -40,6 +40,10 @@ chrome.webNavigation.onCommitted.addListener(async (details) => {
             }
         }
 
+        const modelStored = await chrome.storage.local.get("model");
+        const chosenModel = modelStored.model === "rf" || modelStored.model === "cnn_lstm" ? modelStored.model : null;
+        const requestBody = chosenModel ? { url: targetUrl, model: chosenModel } : { url: targetUrl };
+
         console.log("[PhishAudit] Auditing URL:", targetUrl);
 
         const controller = new AbortController();
@@ -52,7 +56,7 @@ chrome.webNavigation.onCommitted.addListener(async (details) => {
         fetch("http://localhost:8000/audit", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ url: targetUrl }),
+            body: JSON.stringify(requestBody),
             signal: controller.signal
         })
         .then(response => {
@@ -82,6 +86,7 @@ chrome.webNavigation.onCommitted.addListener(async (details) => {
                         score: null,
                         recommendation: "unavailable",
                         error: data.error || "No verdict available.",
+                        model: data.model || chosenModel,
                         timestamp: new Date().toISOString()
                     }
                 });
@@ -100,6 +105,7 @@ chrome.webNavigation.onCommitted.addListener(async (details) => {
                     status: data.status,
                     score: data.score,
                     recommendation: data.recommendation,
+                    model: data.model || chosenModel,
                     timestamp: new Date().toISOString()
                 }
             });
@@ -137,6 +143,7 @@ chrome.webNavigation.onCommitted.addListener(async (details) => {
                     score: null,
                     recommendation: "unavailable",
                     error: timedOut ? "Audit timed out." : "Backend unavailable.",
+                    model: chosenModel,
                     timestamp: new Date().toISOString()
                 }
             });

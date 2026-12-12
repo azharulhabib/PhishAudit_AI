@@ -12,6 +12,16 @@ document.addEventListener("DOMContentLoaded", () => {
     const btnTrust        = document.getElementById("btnTrust");
     const btnReport       = document.getElementById("btnReport");
     const themeToggle     = document.getElementById("themeToggle");
+    const modelOptions    = document.querySelectorAll(".model-option");
+    const modelUsed       = document.getElementById("modelUsed");
+
+    const MODEL_LABELS = { rf: "Random Forest", cnn_lstm: "CNN-LSTM" };
+
+    function renderModelChoice(model) {
+        modelOptions.forEach((btn) => {
+            btn.setAttribute("aria-checked", String(btn.dataset.model === model));
+        });
+    }
 
     const sunSvg = `
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -67,6 +77,19 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 
+    if (typeof chrome !== "undefined" && chrome.storage && chrome.storage.local) {
+        chrome.storage.local.get("model", (res) => {
+            renderModelChoice(res.model === "rf" || res.model === "cnn_lstm" ? res.model : "rf");
+        });
+        modelOptions.forEach((btn) => {
+            btn.addEventListener("click", () => {
+                const model = btn.dataset.model;
+                renderModelChoice(model);
+                chrome.storage.local.set({ model });
+            });
+        });
+    }
+
     // Audit result loading
     if (typeof chrome !== "undefined" && chrome.storage && chrome.storage.local) {
         chrome.storage.local.get("lastAudit", (result) => {
@@ -83,6 +106,10 @@ document.addEventListener("DOMContentLoaded", () => {
             if (audit.timestamp) {
                 const date = new Date(audit.timestamp);
                 timestamp.textContent = `Last audited: ${date.toLocaleTimeString()}`;
+            }
+
+            if (audit.model && MODEL_LABELS[audit.model] && !audit.userTrusted) {
+                modelUsed.textContent = `Model: ${MODEL_LABELS[audit.model]}`;
             }
 
             if (audit.status === "Safe" && audit.userTrusted) {

@@ -235,11 +235,11 @@ def test_endpoint_uses_single_cutoff_no_bypass_and_records_scorer(client, sessio
 
 
 def test_status_is_phishing_at_exactly_the_cutoff(client, monkeypatch):
-    monkeypatch.setattr(main, "predict", lambda url: {"status": "Safe", "score": CUTOFF, "threshold": CUTOFF,
+    monkeypatch.setattr(main, "predict", lambda url, model=None: {"status": "Safe", "score": CUTOFF, "threshold": CUTOFF,
                                                       "features": {}, "error": None})
     assert client.post("/audit", json={"url": "https://example.invalid/"}).json()["status"] == "Phishing"
     below = math.nextafter(CUTOFF, 0.0)
-    monkeypatch.setattr(main, "predict", lambda url: {"status": "Safe", "score": below, "threshold": CUTOFF,
+    monkeypatch.setattr(main, "predict", lambda url, model=None: {"status": "Safe", "score": below, "threshold": CUTOFF,
                                                       "features": {}, "error": None})
     assert client.post("/audit", json={"url": "https://example.invalid/"}).json()["status"] == "Safe"
 
@@ -262,7 +262,7 @@ def test_default_scorer_is_rf_and_does_not_import_torch(monkeypatch):
 
 def test_default_rf_path_unchanged(client, monkeypatch):
     monkeypatch.delenv("PHISHAUDIT_SCORER", raising=False)
-    monkeypatch.setattr(main, "predict", lambda url: {"status": "Safe", "score": 0.5, "threshold": 0.74,
+    monkeypatch.setattr(main, "predict", lambda url, model=None: {"status": "Safe", "score": 0.5, "threshold": 0.74,
                                                       "features": {"f": 1.0}, "error": None})
     body = client.post("/audit", json={"url": "http://zz-unlisted-example-host.test/page"}).json()
     assert body["scorer"] == "rf" and body["source"] == "ml_model" and body["tier"] is not None

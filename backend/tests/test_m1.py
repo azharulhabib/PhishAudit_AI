@@ -17,7 +17,7 @@ def _count_logs(session_factory):
 def test_failed_prediction_returns_unknown_and_is_not_persisted(
     client, session_factory, monkeypatch
 ):
-    monkeypatch.setattr(main, "predict", lambda url: {
+    monkeypatch.setattr(main, "predict", lambda url, model=None: {
         "status": "Error", "score": 0.0, "threshold": 0.5,
         "features": {}, "error": "Prediction failed.",
     })
@@ -33,7 +33,7 @@ def test_failed_prediction_returns_unknown_and_is_not_persisted(
 def test_raised_prediction_exception_also_fails_closed(
     client, session_factory, monkeypatch
 ):
-    def boom(url):
+    def boom(url, model=None):
         raise RuntimeError("model exploded")
 
     monkeypatch.setattr(main, "predict", boom)
@@ -44,7 +44,7 @@ def test_raised_prediction_exception_also_fails_closed(
 
 
 def test_bypass_path_still_safe_allow(client, monkeypatch):
-    def must_not_run(url):
+    def must_not_run(url, model=None):
         raise AssertionError("predict must not run for trusted domains")
 
     monkeypatch.setattr(main, "predict", must_not_run)
@@ -55,7 +55,7 @@ def test_bypass_path_still_safe_allow(client, monkeypatch):
 
 
 def _stub_score(monkeypatch, score):
-    monkeypatch.setattr(main, "predict", lambda url: {
+    monkeypatch.setattr(main, "predict", lambda url, model=None: {
         "status": "x", "score": score, "threshold": 0.5,
         "features": {"f": 1}, "error": None,
     })

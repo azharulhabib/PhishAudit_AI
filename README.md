@@ -295,7 +295,9 @@ Retrieves the 100 most recent URL audit events recorded in the database.
 
 * `PHISHAUDIT_SCORER` selects what `/audit` uses. The default is `rf`, the released random forest cascade. Setting it to `cnn_lstm` switches `/audit` to the frozen CNN-LSTM scorer. Any other value is an error.
 * `PHISHAUDIT_CNN_THREADS` sets the number of torch threads for the CNN-LSTM scorer (default 1).
-* Every `/audit` response includes a `scorer` field (`rf` or `cnn_lstm`).
+* Every `/audit` response includes a `scorer` field (`rf` or `cnn_lstm`) and the same value in `model`.
+* `/audit` accepts an optional `model` field (`rf` or `cnn_lstm`) that overrides `PHISHAUDIT_SCORER` for that request. If it is missing the env default is used. Any other value returns a 422 error. The CNN-LSTM is loaded on its first use. If it cannot load, the response is Unknown with an error, never Safe.
+* The extension popup has a Random Forest / CNN-LSTM toggle; the choice is stored in `chrome.storage.local` and sent with every audit. `/logs` returns a `model` per row, read from `features_used.scorer` (rows without it are Random Forest).
 * torch 2.15.0 is needed only when `cnn_lstm` is used.
 
 ### CNN-LSTM behaviour

@@ -24,6 +24,17 @@
             </button>
         </div>
 
+        <div class="model-picker" role="radiogroup" aria-label="Scoring model">
+            <button type="button" class="model-option" role="radio" aria-checked="false" data-model="rf">
+                <span class="model-name">Random Forest</span>
+                <span class="model-hint">Fast, uses trusted-site list</span>
+            </button>
+            <button type="button" class="model-option" role="radio" aria-checked="false" data-model="cnn_lstm">
+                <span class="model-name">CNN-LSTM</span>
+                <span class="model-hint">Catches more, may flag bare homepages</span>
+            </button>
+        </div>
+
         <div class="status-card" id="statusCard">
             <div class="status-indicator" id="statusIndicator"></div>
             <div class="status-info">
@@ -53,6 +64,7 @@
         </div>
 
         <div class="footer">
+            <span id="modelUsed" class="model-used"></span>
             <span id="timestamp">Waiting for navigation...</span>
         </div>
 

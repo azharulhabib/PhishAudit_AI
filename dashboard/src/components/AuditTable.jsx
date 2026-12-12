@@ -9,6 +9,12 @@ export default function AuditTable({ logs }) {
         return "safe";
     }
 
+    function modelLabel(model) {
+        if (model === "cnn_lstm") return "CNN-LSTM";
+        if (model === "rf") return "Random Forest";
+        return "—";
+    }
+
     function formatTime(timestamp) {
         if (!timestamp) return "—";
         return new Date(timestamp).toLocaleTimeString();
@@ -21,6 +27,7 @@ export default function AuditTable({ logs }) {
                     <th>ID</th>
                     <th>URL</th>
                     <th>Status</th>
+                    <th>Model</th>
                     <th>Risk Score</th>
                     <th>Time</th>
                 </tr>
@@ -44,6 +51,9 @@ export default function AuditTable({ logs }) {
                                 <span className={`badge ${status}`}>
                                     {log.result}
                                 </span>
+                            </td>
+                            <td style={{ color: "var(--text-muted)" }}>
+                                {modelLabel(log.model)}
                             </td>
                             <td>
                                 <div className="score-cell">
